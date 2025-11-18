@@ -1,6 +1,6 @@
 import gradio as gr
 
-from modules import shared, ui, utils
+from modules import shared, ui, utils, i18n
 from modules.utils import gradio
 
 
@@ -9,28 +9,39 @@ def create_ui():
     with gr.Tab("Session", elem_id="session-tab"):
         with gr.Row():
             with gr.Column():
-                gr.Markdown("## Settings")
-                shared.gradio['toggle_dark_mode'] = gr.Button('Toggle light/dark theme 💡', elem_classes='refresh-button')
-                shared.gradio['show_two_notebook_columns'] = gr.Checkbox(label='Show two columns in the Notebook tab', value=shared.settings['show_two_notebook_columns'])
-                shared.gradio['paste_to_attachment'] = gr.Checkbox(label='Turn long pasted text into attachments in the Chat tab', value=shared.settings['paste_to_attachment'], elem_id='paste_to_attachment')
-                shared.gradio['include_past_attachments'] = gr.Checkbox(label='Include attachments/search results from previous messages in the chat prompt', value=shared.settings['include_past_attachments'])
+                shared.gradio['settings_markdown'] = gr.Markdown("## " + i18n.t('session.settings'))
+                shared.gradio['toggle_dark_mode'] = gr.Button(i18n.t('session.toggle_light_dark_theme'), elem_classes='refresh-button')
+                shared.gradio['show_two_notebook_columns'] = gr.Checkbox(label=i18n.t('session.show_two_notebook_columns'), value=shared.settings['show_two_notebook_columns'])
+                shared.gradio['paste_to_attachment'] = gr.Checkbox(label=i18n.t('session.turn_long_pasted_text_into_attachments_in_chat'), value=shared.settings['paste_to_attachment'], elem_id='paste_to_attachment')
+                shared.gradio['include_past_attachments'] = gr.Checkbox(label=i18n.t('session.include_past_attachments_search_results'), value=shared.settings['include_past_attachments'])
+                # Language selector (saved with interface values)
+                shared.gradio['language'] = gr.Dropdown(label=i18n.t('session.language'), choices=['en', 'fr'], value=shared.settings.get('language', 'en'))
 
             with gr.Column():
-                gr.Markdown("## Extensions & flags")
-                shared.gradio['save_settings'] = gr.Button('Save extensions settings to user_data/settings.yaml', elem_classes='refresh-button', interactive=not mu)
-                shared.gradio['reset_interface'] = gr.Button("Apply flags/extensions and restart", interactive=not mu)
+                shared.gradio['extensions_markdown'] = gr.Markdown("## " + i18n.t('session.extensions_and_flags'))
+                shared.gradio['save_settings'] = gr.Button(i18n.t('session.save_extensions_settings_to_user_data_settings_yaml'), elem_classes='refresh-button', interactive=not mu)
+                shared.gradio['reset_interface'] = gr.Button(i18n.t('session.apply_flags_extensions_and_restart'), interactive=not mu)
                 with gr.Row():
                     with gr.Column():
-                        shared.gradio['extensions_menu'] = gr.CheckboxGroup(choices=utils.get_available_extensions(), value=shared.args.extensions, label="Available extensions", info='Note that some of these extensions may require manually installing Python requirements through the command: pip install -r extensions/extension_name/requirements.txt', elem_classes='checkboxgroup-table')
+                        shared.gradio['extensions_menu'] = gr.CheckboxGroup(choices=utils.get_available_extensions(), value=shared.args.extensions, label=i18n.t('session.available_extensions'), info=i18n.t('session.extensions_info'), elem_classes='checkboxgroup-table')
 
                     with gr.Column():
-                        shared.gradio['bool_menu'] = gr.CheckboxGroup(choices=get_boolean_arguments(), value=get_boolean_arguments(active=True), label="Boolean command-line flags", elem_classes='checkboxgroup-table')
+                        shared.gradio['bool_menu'] = gr.CheckboxGroup(choices=get_boolean_arguments(), value=get_boolean_arguments(active=True), label=i18n.t('session.boolean_command_line_flags'), elem_classes='checkboxgroup-table')
 
         shared.gradio['theme_state'] = gr.Textbox(visible=False, value='dark' if shared.settings['dark_theme'] else 'light')
         if not mu:
             shared.gradio['save_settings'].click(
                 ui.gather_interface_values, gradio(shared.input_elements), gradio('interface_state')).then(
                 handle_save_settings, gradio('interface_state', 'preset_menu', 'extensions_menu', 'show_controls', 'theme_state'), gradio('save_contents', 'save_filename', 'save_root', 'file_saver'), show_progress=False)
+
+        # Update UI labels when session language dropdown changes and gather interface values for autosave
+        shared.gradio['language'].change(
+            ui.gather_interface_values, gradio(shared.input_elements), gradio('interface_state')).then(
+            handle_language_change,
+            inputs=gradio('language', 'interface_state', 'preset_menu', 'extensions_menu', 'show_controls', 'theme_state'),
+            outputs=gradio('settings_markdown', 'toggle_dark_mode', 'show_two_notebook_columns', 'paste_to_attachment', 'include_past_attachments', 'language', 'extensions_markdown', 'save_settings', 'reset_interface', 'extensions_menu', 'bool_menu'),
+            show_progress=False
+        )
 
         shared.gradio['toggle_dark_mode'].click(
             lambda x: 'dark' if x == 'light' else 'light', gradio('theme_state'), gradio('theme_state')).then(
@@ -47,6 +58,22 @@ def create_ui():
             shared.gradio['reset_interface'].click(
                 set_interface_arguments, gradio('extensions_menu', 'bool_menu'), None).then(
                 None, None, None, js='() => {document.body.innerHTML=\'<h1 style="font-family:monospace;padding-top:20%;margin:0;height:100vh;color:lightgray;text-align:center;background:var(--body-background-fill)">Reloading...</h1>\'; setTimeout(function(){location.reload()},2500); return []}')
+
+
+def handle_language_change(lang, state, preset, extensions, show_controls, theme):
+    # Update UI labels
+    ui_updates = i18n.prepare_session_ui_updates(lang)
+    
+    # Save settings in background
+    if not shared.args.multi_user:
+        from pathlib import Path
+        contents = ui.save_settings(state, preset, extensions, show_controls, theme, manual_save=True)
+        settings_path = Path('user_data') / 'settings.yaml'
+        settings_path.parent.mkdir(exist_ok=True)
+        with open(settings_path, 'w', encoding='utf-8') as f:
+            f.write(contents)
+    
+    return ui_updates
 
 
 def handle_save_settings(state, preset, extensions, show_controls, theme):

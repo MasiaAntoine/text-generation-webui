@@ -45,6 +45,7 @@ import yaml
 
 import modules.extensions as extensions_module
 from modules import (
+    i18n,
     training,
     ui,
     ui_chat,
@@ -255,6 +256,9 @@ if __name__ == "__main__":
 
         if new_settings:
             shared.settings.update(new_settings)
+
+    # Reload i18n with the correct language from settings
+    i18n.set_language(shared.settings.get('language', 'en'))
 
     # Fallback settings for models
     shared.model_config['.*'] = get_fallback_settings()

@@ -276,6 +276,7 @@ def list_interface_input_elements():
         'show_two_notebook_columns',
         'paste_to_attachment',
         'include_past_attachments',
+        'language',
     ]
 
     return elements
@@ -369,9 +370,9 @@ def save_settings(state, preset, extensions_list, show_controls, theme_state, ma
             except Exception:
                 pass  # If we can't read the file, just don't modify extensions
 
-    # Do not save unchanged settings
+    # Do not save unchanged settings (except language which should always be saved)
     for key in list(output.keys()):
-        if key in shared.default_settings and output[key] == shared.default_settings[key]:
+        if key != 'language' and key in shared.default_settings and output[key] == shared.default_settings[key]:
             output.pop(key)
 
     return yaml.dump(output, sort_keys=False, width=float("inf"), allow_unicode=True)

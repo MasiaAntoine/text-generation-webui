@@ -1,0 +1,16 @@
+{
+  "session": {
+    "settings": "Paramètres",
+    "toggle_light_dark_theme": "Basculer thème clair/sombre",
+    "show_two_notebook_columns": "Afficher deux colonnes dans l'onglet carnet",
+    "turn_long_pasted_text_into_attachments_in_chat": "Transformer les longs textes collés en pièces jointes dans l'onglet chat",
+    "include_past_attachments_search_results": "Inclure les pièces jointes/résultats de recherche des messages précédents dans le prompt du chat",
+    "language": "Langue",
+    "extensions_and_flags": "Extensions et options",
+    "save_extensions_settings_to_user_data_settings_yaml": "Enregistrer les paramètres d'extensions dans user_data/settings.yaml",
+    "apply_flags_extensions_and_restart": "Appliquer options/extensions et redémarrer",
+    "available_extensions": "Extensions disponibles",
+    "boolean_command_line_flags": "Options booléennes en ligne de commande",
+    "extensions_info": "Notez que certaines extensions peuvent nécessiter l'installation manuelle de dépendances Python via la commande : pip install -r extensions/nom_extension/requirements.txt"
+  }
+}

@@ -227,6 +227,7 @@ settings = {
     'show_two_notebook_columns': False,
     'paste_to_attachment': False,
     'include_past_attachments': True,
+    'language': 'en',
 
     # Generation parameters - Curve shape
     'temperature': 0.6,

@@ -2,7 +2,9 @@
 /extensions
 /installer_files
 /repositories
-/user_data
+/user_data/*
+!user_data/translations/
+!user_data/translations/*.json
 
 .chroma
 .DS_Store
